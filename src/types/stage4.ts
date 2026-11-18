@@ -82,3 +82,18 @@ export interface Stage4Catalogs {
   obras: Array<{ id: string; nombre: string }>
   boxes: Array<{ id: string; nombre: string }>
 }
+
+export interface PatientSessionBalance {
+  id: string
+  nombres: string
+  apellidos: string
+  dni: string
+  treatments: Array<{
+    id: string
+    name: string
+    authorized: number | null
+    consumed: number
+    remaining: number | null
+    status: string
+  }>
+}

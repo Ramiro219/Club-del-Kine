@@ -1,6 +1,6 @@
 import { friendlyDatabaseError } from './errorMessage'
 import { supabase } from './supabase'
-import type { SesionFormData, SesionView } from '../types/stage4'
+import type { PatientSessionBalance, SesionFormData, SesionView } from '../types/stage4'
 
 const PAGE_SIZE = 12
 
@@ -65,6 +65,34 @@ export async function listActiveTreatments(pacienteId?: string) {
   const { data, error } = await query
   if (error) throw new Error(friendlyDatabaseError(error))
   return data ?? []
+}
+
+export async function searchPatientSessionBalances(search: string): Promise<PatientSessionBalance[]> {
+  const term = search.trim().replace(/[^\p{L}\p{N}\s-]/gu, '').slice(0, 80)
+  if (term.length < 2) return []
+  const { data: patients, error: patientError } = await client().from('pacientes').select('id,nombres,apellidos,dni').or(`dni.ilike.%${term}%,nombres.ilike.%${term}%,apellidos.ilike.%${term}%`).order('apellidos').limit(12)
+  if (patientError) throw new Error(friendlyDatabaseError(patientError))
+  if (!patients?.length) return []
+  const patientIds = patients.map((patient) => patient.id)
+  const { data: treatments, error: treatmentError } = await client().from('tratamientos').select('id,paciente_id,tipo_tratamiento_id,sesiones_autorizadas,estado').in('paciente_id', patientIds).in('estado', ['activo', 'pausado']).order('fecha_inicio', { ascending: false })
+  if (treatmentError) throw new Error(friendlyDatabaseError(treatmentError))
+  const treatmentIds = (treatments ?? []).map((treatment) => treatment.id)
+  const typeIds = [...new Set((treatments ?? []).map((treatment) => treatment.tipo_tratamiento_id))]
+  const [sessionsResult, typesResult] = await Promise.all([
+    treatmentIds.length ? client().from('sesiones').select('tratamiento_id,unidades_consumidas,estado').in('tratamiento_id', treatmentIds).neq('estado', 'anulada') : Promise.resolve({ data: [], error: null }),
+    typeIds.length ? client().from('tipos_tratamiento').select('id,nombre').in('id', typeIds) : Promise.resolve({ data: [], error: null }),
+  ])
+  const relatedError = sessionsResult.error ?? typesResult.error
+  if (relatedError) throw new Error(friendlyDatabaseError(relatedError))
+  const typeNames = new Map((typesResult.data ?? []).map((type) => [type.id, type.nombre]))
+  return patients.map((patient) => ({
+    ...patient,
+    treatments: (treatments ?? []).filter((treatment) => treatment.paciente_id === patient.id).map((treatment) => {
+      const consumed = (sessionsResult.data ?? []).filter((session) => session.tratamiento_id === treatment.id).reduce((sum, session) => sum + Number(session.unidades_consumidas), 0)
+      const authorized = treatment.sesiones_autorizadas === null ? null : Number(treatment.sesiones_autorizadas)
+      return { id: treatment.id, name: typeNames.get(treatment.tipo_tratamiento_id) ?? 'Tratamiento', authorized, consumed, remaining: authorized === null ? null : Math.max(authorized - consumed, 0), status: treatment.estado }
+    }),
+  }))
 }
 
 export async function createSesion(values: SesionFormData) {

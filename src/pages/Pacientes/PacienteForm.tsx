@@ -7,7 +7,7 @@ import { calculateAge } from '../../utils/date'
 
 const empty: PacienteFormData = { dni: '', nombres: '', apellidos: '', fecha_nacimiento: null, telefono: null, email: null, direccion: null, obra_social_id: null, numero_afiliado: null, patologia_general: null, antecedentes: null, observaciones: null, contacto_emergencia: null, telefono_emergencia: null, estado: 'activo' }
 
-export function PacienteForm({ paciente, onSuccess, onCancel }: { paciente?: PacienteConObraSocial | null; onSuccess: () => void; onCancel: () => void }) {
+export function PacienteForm({ paciente, onSuccess, onCancel }: { paciente?: PacienteConObraSocial | null; onSuccess: (patientId: string) => void; onCancel: () => void }) {
   const [values, setValues] = useState<PacienteFormData>(empty)
   const [obras, setObras] = useState<ObraSocialRow[]>([])
   const [saving, setSaving] = useState(false)
@@ -23,10 +23,9 @@ export function PacienteForm({ paciente, onSuccess, onCancel }: { paciente?: Pac
     if (!values.nombres.trim() || !values.apellidos.trim()) return toast.error('Nombre y apellido son obligatorios.')
     setSaving(true)
     try {
-      if (paciente) await updatePaciente(paciente.id, values)
-      else await createPaciente(values)
+      const saved = paciente ? (await updatePaciente(paciente.id, values), { id: paciente.id }) : await createPaciente(values)
       toast.success(paciente ? 'Paciente actualizado.' : 'Paciente registrado.')
-      onSuccess()
+      onSuccess(saved.id)
     } catch (error) { toast.error(error instanceof Error ? error.message : 'No se pudo guardar.') }
     finally { setSaving(false) }
   }

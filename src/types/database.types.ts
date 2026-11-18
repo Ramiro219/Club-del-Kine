@@ -214,6 +214,7 @@ export type Database = {
       cierres_caja: {
         Row: {
           cantidad_devoluciones: number
+          cantidad_gastos: number
           cantidad_pagos: number
           cerrado_at: string
           cerrado_por: string
@@ -226,11 +227,13 @@ export type Database = {
           reabierto_por: string | null
           saldo_neto: number | null
           total_devoluciones: number
+          total_gastos: number
           total_ingresos: number
           updated_at: string
         }
         Insert: {
           cantidad_devoluciones?: number
+          cantidad_gastos?: number
           cantidad_pagos?: number
           cerrado_at?: string
           cerrado_por: string
@@ -243,11 +246,13 @@ export type Database = {
           reabierto_por?: string | null
           saldo_neto?: number | null
           total_devoluciones?: number
+          total_gastos?: number
           total_ingresos?: number
           updated_at?: string
         }
         Update: {
           cantidad_devoluciones?: number
+          cantidad_gastos?: number
           cantidad_pagos?: number
           cerrado_at?: string
           cerrado_por?: string
@@ -260,6 +265,7 @@ export type Database = {
           reabierto_por?: string | null
           saldo_neto?: number | null
           total_devoluciones?: number
+          total_gastos?: number
           total_ingresos?: number
           updated_at?: string
         }
@@ -646,6 +652,60 @@ export type Database = {
             referencedRelation: "boxes"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      gastos_caja: {
+        Row: {
+          anulado_at: string | null
+          anulado_por: string | null
+          categoria: string
+          concepto: string
+          created_at: string
+          created_by: string
+          estado: string
+          fecha_gasto: string
+          id: string
+          importe: number
+          metodo_pago_id: string | null
+          motivo_anulacion: string | null
+          referencia: string | null
+          updated_at: string
+        }
+        Insert: {
+          anulado_at?: string | null
+          anulado_por?: string | null
+          categoria: string
+          concepto: string
+          created_at?: string
+          created_by: string
+          estado?: string
+          fecha_gasto?: string
+          id?: string
+          importe: number
+          metodo_pago_id?: string | null
+          motivo_anulacion?: string | null
+          referencia?: string | null
+          updated_at?: string
+        }
+        Update: {
+          anulado_at?: string | null
+          anulado_por?: string | null
+          categoria?: string
+          concepto?: string
+          created_at?: string
+          created_by?: string
+          estado?: string
+          fecha_gasto?: string
+          id?: string
+          importe?: number
+          metodo_pago_id?: string | null
+          motivo_anulacion?: string | null
+          referencia?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "gastos_caja_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "gastos_caja_metodo_pago_id_fkey"; columns: ["metodo_pago_id"]; isOneToOne: false; referencedRelation: "metodos_pago"; referencedColumns: ["id"] },
         ]
       }
       licencia_renovaciones: {
@@ -1628,6 +1688,10 @@ export type Database = {
         Args: { p_fecha: string; p_observaciones?: string }
         Returns: string
       }
+      anular_gasto_caja: {
+        Args: { p_gasto_id: string; p_motivo: string }
+        Returns: undefined
+      }
       current_user_has_role: { Args: { roles: string[] }; Returns: boolean }
       estado_licencia: { Args: never; Returns: Json }
       historial_licencia: { Args: never; Returns: Json }
@@ -1646,6 +1710,17 @@ export type Database = {
           p_importe: number
           p_motivo: string
           p_pago_id: string
+          p_referencia?: string
+        }
+        Returns: string
+      }
+      registrar_gasto_caja: {
+        Args: {
+          p_categoria: string
+          p_concepto: string
+          p_fecha_gasto: string
+          p_importe: number
+          p_metodo_pago_id?: string
           p_referencia?: string
         }
         Returns: string

@@ -7,16 +7,16 @@ import { toLocalDateTimeInput } from '../../utils/date'
 
 type TreatmentOption = { id: string; paciente_id: string; diagnostico: string | null; tipo: { nombre: string } | null }
 
-function initial(patientId = '', treatmentId = ''): SesionFormData { return { paciente_id: patientId, tratamiento_id: treatmentId, turno_id: null, box_id: null, fecha_atencion: new Date().toISOString(), estado: 'realizada', notas: null } }
+function initial(patientId = '', treatmentId = '', turnId: string | null = null): SesionFormData { return { paciente_id: patientId, tratamiento_id: treatmentId, turno_id: turnId, box_id: null, fecha_atencion: new Date().toISOString(), estado: 'realizada', notas: null } }
 
-export function SesionForm({ sesion, pacienteId, tratamientoId, onSuccess, onCancel }: { sesion?: SesionView | null; pacienteId?: string; tratamientoId?: string; onSuccess: () => void; onCancel: () => void }) {
-  const [values, setValues] = useState<SesionFormData>(initial(pacienteId, tratamientoId))
+export function SesionForm({ sesion, pacienteId, tratamientoId, turnoId, onSuccess, onCancel }: { sesion?: SesionView | null; pacienteId?: string; tratamientoId?: string; turnoId?: string; onSuccess: () => void; onCancel: () => void }) {
+  const [values, setValues] = useState<SesionFormData>(initial(pacienteId, tratamientoId, turnoId ?? null))
   const [catalogs, setCatalogs] = useState<Stage4Catalogs | null>(null)
   const [treatments, setTreatments] = useState<TreatmentOption[]>([])
   const [saving, setSaving] = useState(false)
   useEffect(() => { void getStage4Catalogs().then(setCatalogs).catch((error) => toast.error(error.message)) }, [])
   useEffect(() => { void listActiveTreatments(values.paciente_id || pacienteId).then((data) => setTreatments(data as unknown as TreatmentOption[])).catch((error) => toast.error(error.message)) }, [values.paciente_id, pacienteId])
-  useEffect(() => { setValues(sesion ? { paciente_id: sesion.paciente_id, tratamiento_id: sesion.tratamiento_id, turno_id: sesion.turno_id, box_id: sesion.box_id, fecha_atencion: sesion.fecha_atencion, estado: sesion.estado, notas: sesion.notas } : initial(pacienteId, tratamientoId)) }, [sesion, pacienteId, tratamientoId])
+  useEffect(() => { setValues(sesion ? { paciente_id: sesion.paciente_id, tratamiento_id: sesion.tratamiento_id, turno_id: sesion.turno_id, box_id: sesion.box_id, fecha_atencion: sesion.fecha_atencion, estado: sesion.estado, notas: sesion.notas } : initial(pacienteId, tratamientoId, turnoId ?? null)) }, [sesion, pacienteId, tratamientoId, turnoId])
   const set = (key: keyof SesionFormData, value: string | null) => setValues((current) => ({ ...current, [key]: value === '' ? null : value }))
   async function submit(event: FormEvent) {
     event.preventDefault()

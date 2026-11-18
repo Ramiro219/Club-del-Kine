@@ -1,5 +1,6 @@
 export function friendlyDatabaseError(error: unknown): string {
   const value = error as { code?: string; message?: string }
+  if (value.message?.toLowerCase().includes('caja') && value.message?.toLowerCase().includes('cerrada')) return 'La caja de esa fecha ya está cerrada y no admite nuevos movimientos.'
   if (value.message?.includes('capacidad máxima')) return 'Ese box ya alcanzó su capacidad máxima en el horario elegido.'
   if (value.message?.includes('está cerrado')) return 'El box está cerrado en el horario elegido.'
   if (value.message?.includes('inactivo')) return 'El box seleccionado está inactivo.'
