@@ -4,6 +4,12 @@ import type { BoxFormData, CalendarData, TurnoFormData, TurnoView } from '../typ
 
 function client() { if (!supabase) throw new Error('Supabase no está configurado.'); return supabase }
 
+const agendaOrder=['BOX 1','BOX 2','BOX 3','BOX 4','GYM','KTR']
+const normalizedBoxName=(name:string)=>name.trim().toUpperCase().replace(/\s+/g,' ')
+const orderAgendaBoxes=<T extends {nombre:string}>(boxes:T[])=>boxes
+  .filter((box)=>agendaOrder.includes(normalizedBoxName(box.nombre)))
+  .sort((a,b)=>agendaOrder.indexOf(normalizedBoxName(a.nombre))-agendaOrder.indexOf(normalizedBoxName(b.nombre)))
+
 export async function getCalendarData(from: string, to: string, pacienteId?: string): Promise<CalendarData> {
   let turnsQuery = client().from('turnos').select('*').gte('inicio_at', from).lt('inicio_at', to).order('inicio_at')
   if (pacienteId) turnsQuery = turnsQuery.eq('paciente_id', pacienteId)
@@ -15,7 +21,7 @@ export async function getCalendarData(from: string, to: string, pacienteId?: str
   const error = turnsResult.error ?? boxesResult.error ?? schedulesResult.error
   if (error) throw new Error(friendlyDatabaseError(error))
   const turns = turnsResult.data ?? []
-  if (!turns.length) return { turnos: [], boxes: boxesResult.data ?? [], schedules: schedulesResult.data ?? [] }
+  if (!turns.length) return { turnos: [], boxes: orderAgendaBoxes(boxesResult.data ?? []), schedules: schedulesResult.data ?? [] }
   const patientIds = [...new Set(turns.map((item) => item.paciente_id))]
   const treatmentIds = [...new Set(turns.map((item) => item.tratamiento_id))]
   const [patientsResult, treatmentsResult] = await Promise.all([
@@ -37,7 +43,7 @@ export async function getCalendarData(from: string, to: string, pacienteId?: str
   const insurers = new Map((insurersResult.data ?? []).map((item) => [item.id,item.nombre]))
   const treatmentMap = new Map(treatments.map((item) => [item.id,item]))
   const hydrated: TurnoView[] = turns.map((turn) => { const treatment=treatmentMap.get(turn.tratamiento_id); return { ...turn, paciente:patients.get(turn.paciente_id)??null, box:boxes.get(turn.box_id)??null, tratamiento:treatment?{id:treatment.id,diagnostico:treatment.diagnostico,tipo_nombre:types.get(treatment.tipo_tratamiento_id)??'Tratamiento'}:null, obra_social_nombre:treatment?.obra_social_id?insurers.get(treatment.obra_social_id)??null:null } })
-  return { turnos: hydrated, boxes: boxesResult.data ?? [], schedules: schedulesResult.data ?? [] }
+  return { turnos: hydrated, boxes: orderAgendaBoxes(boxesResult.data ?? []), schedules: schedulesResult.data ?? [] }
 }
 
 export async function createTurno(values: TurnoFormData) { const {data,error}=await client().from('turnos').insert(values).select('id').single(); if(error)throw new Error(friendlyDatabaseError(error)); return data }
